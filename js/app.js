@@ -442,6 +442,8 @@
             full_name: 'User-Demo-Siswa',
             class_id: 'demo-class-xa',
             class_name: 'X-A',
+            jenjang: 'SMA',
+            jurusan: 'IPA',
             homeroom_teacher_name: 'User-Demo-STAFF',
           },
         });
@@ -828,42 +830,198 @@
     } catch (_) {}
   }
 
-  function renderDashboardShell({ card, roleLabel, userTitle, userSub, tabs, bodyHtml }) {
+  function getSubjectsForStudent(u, grades, schedules) {
+    const jur = String(u?.jurusan || '').toUpperCase();
+    const jen = String(u?.jenjang || '').toUpperCase();
+    let base = [];
+    if (jur.includes('IPA')) {
+      base = ['Bahasa Indonesia', 'Bahasa Inggris', 'Matematika', 'Fisika', 'Kimia', 'Biologi', 'PPKN', 'Informatika'];
+    } else if (jur.includes('IPS')) {
+      base = ['Bahasa Indonesia', 'Bahasa Inggris', 'Matematika', 'Ekonomi', 'Sosiologi', 'Geografi', 'Sejarah', 'PPKN'];
+    } else if (jen === 'SD') {
+      base = ['Bahasa Indonesia', 'Matematika', 'IPAS', 'PPKN', 'Seni Budaya', 'PJOK', 'Bahasa Inggris'];
+    } else {
+      base = ['Bahasa Indonesia', 'Bahasa Inggris', 'Matematika', 'IPA', 'IPS', 'PPKN', 'Informatika', 'PJOK'];
+    }
+    const set = new Set(base);
+    (schedules || []).forEach((s) => s.subject && set.add(s.subject));
+    (grades || []).forEach((g) => g.subject && set.add(g.subject));
+    return Array.from(set);
+  }
+
+  function getGradeLetter(score) {
+    const n = Number(score);
+    if (!Number.isFinite(n) || n <= 0) return '-';
+    if (n >= 90) return 'A+';
+    if (n >= 85) return 'A';
+    if (n >= 80) return 'B+';
+    if (n >= 75) return 'B';
+    if (n >= 70) return 'C+';
+    if (n >= 60) return 'C';
+    return 'D';
+  }
+
+  function classifyExamBucket(title) {
+    const t = String(title || '').toUpperCase();
+    if (t.includes('UH 2') || t.includes('ULANGAN HARIAN 2')) return 'uh2';
+    if (t.includes('UH') || t.includes('ULANGAN HARIAN') || t.includes('TUGAS')) return 'uh1';
+    if (t.includes('UTS') || t.includes('TENGAH SEMESTER')) return 'uts';
+    if (t.includes('UAS') || t.includes('PAS') || t.includes('SEMESTER')) return 'uas';
+    return 'uh1';
+  }
+
+  function renderMiniCalendar(examAgendas) {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const monthLabel = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(now);
+    const firstDay = (new Date(year, month, 1).getDay() + 6) % 7; // Mon = 0
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const eventDays = new Set(
+      (examAgendas || [])
+        .map((e) => {
+          const d = new Date(e.note_date);
+          return d.getFullYear() === year && d.getMonth() === month ? d.getDate() : null;
+        })
+        .filter(Boolean)
+    );
+
+    const heads = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
+      .map((h) => `<div class="srms-cal-head">${h}</div>`)
+      .join('');
+    let cells = '';
+    for (let i = 0; i < firstDay; i++) cells += '<div></div>';
+    for (let day = 1; day <= daysInMonth; day++) {
+      const isToday = day === now.getDate();
+      const isEvent = eventDays.has(day);
+      const cls = isToday ? 'is-today' : isEvent ? 'is-event' : '';
+      cells += `<div class="srms-cal-day ${cls}">${day}</div>`;
+    }
+    return `
+      <div style="font-weight:700; font-size:13.5px; margin-bottom:10px; text-transform:capitalize;">${esc(monthLabel)}</div>
+      <div class="srms-cal-grid">${heads}${cells}</div>
+    `;
+  }
+
+  function renderDonutChart(grades) {
+    const total = grades.length;
+    const exc = grades.filter((g) => Number(g.score) >= 85).length;
+    const good = grades.filter((g) => Number(g.score) >= 75 && Number(g.score) < 85).length;
+    const avg = grades.filter((g) => Number(g.score) >= 65 && Number(g.score) < 75).length;
+    const low = grades.filter((g) => Number(g.score) < 65).length;
+    const pct = (n) => (total ? Math.round((n / total) * 100) : 0);
+    const overallPct = total ? Math.round(grades.reduce((a, b) => a + Number(b.score || 0), 0) / total) : 0;
+
+    const r = 48;
+    const circ = 2 * Math.PI * r;
+    const segs = [
+      { count: exc, color: '#10B981' },
+      { count: good, color: '#2563EB' },
+      { count: avg, color: '#F59E0B' },
+      { count: low, color: '#EF4444' },
+    ];
+    let offset = 0;
+    const circles = total
+      ? segs
+          .map((s) => {
+            const len = (s.count / total) * circ;
+            const el = `<circle cx="63" cy="63" r="${r}" fill="none" stroke="${s.color}" stroke-width="14" stroke-dasharray="${len} ${circ}" stroke-dashoffset="${-offset}" transform="rotate(-90 63 63)" />`;
+            offset += len;
+            return el;
+          })
+          .join('')
+      : `<circle cx="63" cy="63" r="${r}" fill="none" stroke="#E2E8F0" stroke-width="14" />`;
+
+    return `
+      <div class="srms-perf-wrap">
+        <svg class="srms-donut-svg" viewBox="0 0 126 126">
+          <circle cx="63" cy="63" r="${r}" fill="none" stroke="#F1F5F9" stroke-width="14" />
+          ${circles}
+          <text x="63" y="60" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="20" font-weight="800" fill="#0F172A">${overallPct}%</text>
+          <text x="63" y="76" text-anchor="middle" font-size="10" fill="#64748B">Rata-rata</text>
+        </svg>
+        <div class="srms-perf-legend">
+          <div class="srms-legend-row"><span><i class="srms-dot" style="background:#10B981"></i>Sangat Baik (&ge;85)</span><strong>${pct(exc)}%</strong></div>
+          <div class="srms-legend-row"><span><i class="srms-dot" style="background:#2563EB"></i>Baik (75-84)</span><strong>${pct(good)}%</strong></div>
+          <div class="srms-legend-row"><span><i class="srms-dot" style="background:#F59E0B"></i>Cukup (65-74)</span><strong>${pct(avg)}%</strong></div>
+          <div class="srms-legend-row"><span><i class="srms-dot" style="background:#EF4444"></i>Perlu Perbaikan</span><strong>${pct(low)}%</strong></div>
+        </div>
+      </div>
+    `;
+  }
+
+  let realtimeChannel = null;
+  function startPortalRealtime() {
+    if (!sb || !state.session || state.session.isOfflineDemo || realtimeChannel) return;
+    try {
+      realtimeChannel = sb
+        .channel('portal_akademik_rt')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'grades' }, () => refreshPortalRealtime())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'assignments' }, () => refreshPortalRealtime())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'assignment_submissions' }, () => refreshPortalRealtime())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance_records' }, () => refreshPortalRealtime())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'announcements' }, () => refreshPortalRealtime())
+        .subscribe();
+    } catch (_) {}
+  }
+
+  async function refreshPortalRealtime() {
+    if (!state.session) return;
+    await loadWorkspaceData();
+    renderWorkspace();
+  }
+
+  function renderDashboardShell({ card, roleLabel, userTitle, userSub, tabs, bodyHtml, notifCount = 0 }) {
     const activeTabObj = tabs.find((t) => t.id === state.activeWsTab) || tabs[0];
+    const initials = (userTitle || 'U').trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() || '').join('');
+    const iconSvg = (id) => {
+      const icons = {
+        overview: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>',
+        subjects: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+        grades: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
+        tasks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>',
+        attendance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+        schedules: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+      };
+      return icons[id] || icons.overview;
+    };
+
+    card.className = 'srms-shell';
     card.innerHTML = `
-      <aside class="dash-sidebar">
-        <div class="dash-brand">
-          <img src="banner/logo-sekolah.jpg" alt="Logo" class="brand-logo-img" />
-          <div>
-            <strong>${esc(state.schoolName)}</strong>
-            <small>Portal Akademik</small>
-          </div>
+      <aside class="srms-sidebar">
+        <div class="srms-brand-box">
+          <img src="banner/logo-sekolah.jpg" alt="Logo" />
+          <strong>${esc(state.schoolName)}</strong>
+          <small>Portal Akademik</small>
         </div>
-        <div class="dash-user-card">
-          <span class="dash-user-role">${esc(roleLabel)}</span>
-          <strong>${esc(userTitle)}</strong>
-          <span>${esc(userSub)}</span>
-        </div>
-        <nav class="dash-nav" aria-label="Menu Dashboard">
+        <nav class="srms-nav" aria-label="Menu Dashboard">
           ${tabs
             .map(
               (t) =>
-                `<button type="button" class="dash-nav-btn ${state.activeWsTab === t.id ? 'active' : ''}" data-ws-tab="${esc(t.id)}">${esc(t.label)}</button>`
+                `<button type="button" class="srms-nav-btn ${state.activeWsTab === t.id ? 'active' : ''}" data-ws-tab="${esc(t.id)}">${iconSvg(t.id)}<span>${esc(t.label)}</span></button>`
             )
             .join('')}
         </nav>
-        <div class="dash-sidebar-footer">
-          <a href="index.html" class="btn btn-ghost-light btn-sm">Beranda Sekolah</a>
+        <div class="srms-sidebar-footer">
+          <a href="index.html" class="btn btn-outline btn-sm">Beranda Sekolah</a>
           <button type="button" class="btn btn-danger btn-sm" id="wsLogoutBtn">Keluar</button>
         </div>
       </aside>
       <div class="dash-main">
-        <header class="dash-topbar">
-          <div>
+        <header class="srms-topbar">
+          <div class="srms-topbar-left">
             <h1>${esc(activeTabObj ? activeTabObj.label : 'Dashboard')}</h1>
-            <p>${esc(roleLabel)} &bull; ${esc(userTitle)}</p>
           </div>
-          <span class="status-pill ok">Sesi Aktif</span>
+          <div class="srms-topbar-right">
+            <span class="status-pill ok">Real-Time Aktif</span>
+            <div class="srms-user-chip">
+              <div class="srms-avatar">${esc(initials)}</div>
+              <div>
+                <strong>${esc(userTitle)}</strong>
+                <small>${esc(userSub)} ${notifCount ? `&bull; ${notifCount} Info` : ''}</small>
+              </div>
+            </div>
+          </div>
         </header>
         <div class="dash-content">${bodyHtml}</div>
       </div>
@@ -878,6 +1036,7 @@
       return;
     }
     card.classList.remove('hidden');
+    startPortalRealtime();
 
     if (state.session.role === 'student') renderStudentWorkspace(card);
     else if (state.session.role === 'teacher') renderTeacherWorkspace(card);
@@ -885,50 +1044,166 @@
   }
 
   // -------------------------------------------------------------------------
-  // 1. PORTAL AKADEMIK SISWA (DATA, TUGAS UPLOAD, NILAI, PANTAU ABSENSI)
+  // 1. PORTAL AKADEMIK SISWA (SRMS DASHBOARD: UH 1 / UTS / SEMESTER + JURUSAN)
   // -------------------------------------------------------------------------
   function renderStudentWorkspace(card) {
     const u = state.session.user;
     const d = state.studentData;
+    const subjects = getSubjectsForStudent(u, d.grades, d.schedules);
     const tabs = [
-      { id: 'overview', label: 'Data & Pengumuman' },
+      { id: 'overview', label: 'Dashboard' },
+      { id: 'subjects', label: 'Mata Pelajaran' },
+      { id: 'grades', label: 'Nilai (UH / UTS / UAS)' },
       { id: 'tasks', label: 'Tugas (Upload File)' },
-      { id: 'grades', label: 'Nilai Rilis' },
-      { id: 'schedules', label: 'Jadwal & Agenda Ujian' },
       { id: 'attendance', label: 'Pantau Absensi' },
+      { id: 'schedules', label: 'Jadwal & Kalender' },
     ];
+
+    const grades = d.grades || [];
+    const avgScore = grades.length
+      ? (grades.reduce((sum, g) => sum + Number(g.score || 0), 0) / grades.length).toFixed(1)
+      : '0';
+    const doneTasks = (d.assignments || []).filter((a) => Boolean(a.sub)).length;
+    const totalTasks = (d.assignments || []).length;
+    const attLogs = d.attendance || [];
+    const hadirCount = attLogs.filter((r) => r.status === 'hadir' || r.status === 'terlambat').length;
+    const hadirPct = attLogs.length ? Math.round((hadirCount / attLogs.length) * 100) : 0;
 
     let bodyHtml = '';
     if (state.activeWsTab === 'overview') {
       bodyHtml = `
-        <div class="ws-grid-2">
-          <div class="ws-panel">
-            <h3>Profil Akademik Siswa</h3>
-            <p><strong>Nama:</strong> ${esc(u.full_name)}</p>
-            <p><strong>NISN:</strong> ${esc(u.nisn)}</p>
-            <p><strong>Kelas:</strong> ${esc(u.class_name || '-')}</p>
-            <p><strong>Wali Kelas:</strong> ${esc(u.homeroom_teacher_name || '-')}</p>
-            <p class="field-hint" style="margin-top:10px;">Catatan: Fitur QR Absensi hanya tersedia di aplikasi mobile Portal Sekolah.</p>
+        <div class="srms-welcome">
+          <div>
+            <h2>Selamat Datang, <span class="accent-name">${esc(u.full_name)}</span>!</h2>
+            <p>Kelas ${esc(u.class_name || '-')} ${u.jurusan ? `• Jurusan ${esc(u.jurusan)}` : ''} &bull; Wali Kelas: ${esc(u.homeroom_teacher_name || '-')}</p>
           </div>
-          <div class="ws-panel">
-            <h3>Pengumuman Sekolah &amp; Kelas</h3>
+          <svg width="110" height="72" viewBox="0 0 110 72" fill="none" aria-hidden="true">
+            <rect x="14" y="46" width="82" height="14" rx="4" fill="#1D4ED8"/>
+            <rect x="22" y="31" width="70" height="14" rx="4" fill="#F59E0B"/>
+            <rect x="18" y="16" width="74" height="14" rx="4" fill="#2563EB"/>
+          </svg>
+        </div>
+
+        <div class="srms-kpi-row">
+          <div class="srms-kpi-card">
+            <div class="srms-kpi-icon kpi-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+            <div><strong>${esc(avgScore)}</strong><span>Rata-rata Nilai</span></div>
+          </div>
+          <div class="srms-kpi-card">
+            <div class="srms-kpi-icon kpi-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></div>
+            <div><strong>${subjects.length}</strong><span>Mata Pelajaran</span></div>
+          </div>
+          <div class="srms-kpi-card">
+            <div class="srms-kpi-icon kpi-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
+            <div><strong>${doneTasks}/${totalTasks}</strong><span>Tugas Selesai</span></div>
+          </div>
+          <div class="srms-kpi-card">
+            <div class="srms-kpi-icon kpi-rose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/></svg></div>
+            <div><strong>${hadirPct}%</strong><span>Kehadiran (${hadirCount}/${attLogs.length})</span></div>
+          </div>
+        </div>
+
+        <div class="srms-grid-main">
+          <div class="srms-card">
+            <div class="srms-card-head">
+              <h3>Hasil Nilai Terbaru (UH / UTS / Semester)</h3>
+              <button type="button" class="text-link" data-ws-tab="grades">Lihat Semua &rarr;</button>
+            </div>
+            ${
+              grades.length === 0
+                ? '<p class="muted">Belum ada nilai yang dirilis (0).</p>'
+                : `<table class="data-table">
+                    <thead><tr><th>Mata Pelajaran</th><th>Jenis</th><th>Predikat</th><th>Skor</th><th>Tanggal</th></tr></thead>
+                    <tbody>
+                      ${grades
+                        .slice(0, 6)
+                        .map((g) => {
+                          const letter = getGradeLetter(g.score);
+                          return `<tr>
+                            <td><strong>${esc(g.subject)}</strong></td>
+                            <td>${esc(g.title)}</td>
+                            <td><span class="status-pill ok">${esc(letter)}</span></td>
+                            <td><strong>${esc(g.score)}/100</strong></td>
+                            <td class="muted">${esc(formatShortDate(g.graded_at))}</td>
+                          </tr>`;
+                        })
+                        .join('')}
+                    </tbody>
+                  </table>`
+            }
+          </div>
+
+          <div class="srms-card">
+            <div class="srms-card-head">
+              <h3>Papan Pengumuman</h3>
+            </div>
             ${
               d.announcements.length === 0
                 ? '<p class="muted">Belum ada pengumuman.</p>'
                 : d.announcements
-                    .slice(0, 5)
+                    .slice(0, 4)
                     .map(
                       (a) => `
-                  <div style="padding:8px 0; border-bottom:1px solid var(--border);">
-                    <strong>${esc(a.title)}</strong>
-                    <div class="muted" style="font-size:12.5px;">${esc(formatShortDate(a.published_at))} &bull; ${a.target_class_id ? 'Khusus Kelas' : 'Umum Sekolah'}</div>
-                    <p style="font-size:13.5px; margin-top:4px;">${esc(a.body)}</p>
+                  <div class="srms-notice-item">
+                    <div class="srms-notice-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg></div>
+                    <div>
+                      <strong style="font-size:13.5px;">${esc(a.title)}</strong>
+                      <p class="muted" style="font-size:12.5px; margin-top:2px;">${esc((a.body || '').slice(0, 85))}${(a.body || '').length > 85 ? '...' : ''}</p>
+                      <small style="color:#2563EB; font-weight:600;">${esc(formatShortDate(a.published_at))}</small>
+                    </div>
                   </div>
                 `
                     )
                     .join('')
             }
           </div>
+        </div>
+
+        <div class="srms-grid-bottom">
+          <div class="srms-card">
+            <div class="srms-card-head"><h3>Kalender Akademik</h3></div>
+            ${renderMiniCalendar(d.examAgendas)}
+          </div>
+          <div class="srms-card">
+            <div class="srms-card-head"><h3>Akses Cepat</h3></div>
+            <div class="srms-quick-grid">
+              <button type="button" class="srms-quick-btn" data-ws-tab="grades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Nilai Saya</button>
+              <button type="button" class="srms-quick-btn" data-ws-tab="subjects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Mapel</button>
+              <button type="button" class="srms-quick-btn" data-ws-tab="tasks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>Upload Tugas</button>
+              <button type="button" class="srms-quick-btn" data-ws-tab="attendance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Absensi</button>
+              <button type="button" class="srms-quick-btn" data-ws-tab="schedules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Jadwal</button>
+              <a href="index.html#pengumuman" class="srms-quick-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg>Info Publik</a>
+            </div>
+          </div>
+          <div class="srms-card">
+            <div class="srms-card-head"><h3>Ringkasan Performa</h3></div>
+            ${renderDonutChart(grades)}
+          </div>
+        </div>
+      `;
+    } else if (state.activeWsTab === 'subjects') {
+      bodyHtml = `
+        <div class="srms-card">
+          <div class="srms-card-head">
+            <h3>Daftar Mata Pelajaran ${u.jurusan ? `(Jurusan ${esc(u.jurusan)})` : ''}</h3>
+            <span class="status-pill ok">${subjects.length} Mata Pelajaran</span>
+          </div>
+          <table class="data-table">
+            <thead><tr><th>No</th><th>Mata Pelajaran</th><th>Guru Pengampu</th><th>Jadwal</th></tr></thead>
+            <tbody>
+              ${subjects
+                .map((subj, idx) => {
+                  const sch = d.schedules.find((s) => (s.subject || '').toLowerCase() === subj.toLowerCase());
+                  return `<tr>
+                    <td>${idx + 1}</td>
+                    <td><strong>${esc(subj)}</strong></td>
+                    <td>${esc(sch?.teachers?.full_name || 'Guru Mapel')}</td>
+                    <td>${sch ? `${esc(dayNames[sch.day_of_week] || '')} ${esc((sch.start_time || '').slice(0, 5))}` : '<span class="muted">Sesuai jadwal kelas</span>'}</td>
+                  </tr>`;
+                })
+                .join('')}
+            </tbody>
+          </table>
         </div>
       `;
     } else if (state.activeWsTab === 'tasks') {
@@ -965,16 +1240,48 @@
           </div>
         `;
     } else if (state.activeWsTab === 'grades') {
-      bodyHtml = d.grades.length === 0
-        ? '<p class="muted">Belum ada nilai yang dirilis guru.</p>'
-        : `
+      const matrixRows = subjects.map((subj) => {
+        const sg = grades.filter((g) => (g.subject || '').toLowerCase() === subj.toLowerCase());
+        const pick = (bucket) => {
+          const found = sg.find((g) => classifyExamBucket(g.title) === bucket);
+          return found ? Number(found.score) : 0;
+        };
+        const uh1 = pick('uh1');
+        const uh2 = pick('uh2');
+        const uts = pick('uts');
+        const uas = pick('uas');
+        const nonZero = [uh1, uh2, uts, uas].filter((v) => v > 0);
+        const avg = nonZero.length ? (nonZero.reduce((a, b) => a + b, 0) / nonZero.length).toFixed(1) : '0';
+        return { subj, uh1, uh2, uts, uas, avg, letter: getGradeLetter(avg) };
+      });
+      bodyHtml = `
+        <div class="srms-card">
+          <div class="srms-card-head">
+            <h3>Matriks Nilai Akademik (UH 1 • UH 2 • UTS • UAS / Semester)</h3>
+            <span class="muted" style="font-size:12.5px;">Nilai kosong tampil 0</span>
+          </div>
           <table class="data-table">
-            <thead><tr><th>Mata Pelajaran</th><th>Penilaian</th><th>Semester</th><th>Nilai</th></tr></thead>
+            <thead>
+              <tr><th>Mata Pelajaran</th><th>UH 1</th><th>UH 2</th><th>UTS</th><th>UAS / Semester</th><th>Rata-rata</th><th>Predikat</th></tr>
+            </thead>
             <tbody>
-              ${d.grades.map((g) => `<tr><td><strong>${esc(g.subject)}</strong></td><td>${esc(g.title)}</td><td>${esc(g.semester)}</td><td><strong>${esc(g.score)}</strong></td></tr>`).join('')}
+              ${matrixRows
+                .map(
+                  (r) => `<tr>
+                    <td><strong>${esc(r.subj)}</strong></td>
+                    <td>${r.uh1}</td>
+                    <td>${r.uh2}</td>
+                    <td>${r.uts}</td>
+                    <td>${r.uas}</td>
+                    <td><strong>${r.avg}</strong></td>
+                    <td><span class="status-pill ${r.letter === '-' ? '' : 'ok'}">${esc(r.letter)}</span></td>
+                  </tr>`
+                )
+                .join('')}
             </tbody>
           </table>
-        `;
+        </div>
+      `;
     } else if (state.activeWsTab === 'schedules') {
       bodyHtml = `
         <div class="ws-grid-2">
@@ -1157,8 +1464,13 @@
                 </select>
               </div>
               <div class="field">
-                <label for="tchGradeTitle">Nama Penilaian *</label>
-                <input type="text" id="tchGradeTitle" required placeholder="Contoh: Ulangan Harian 1 / UTS" />
+                <label for="tchGradeTitle">Jenis Penilaian *</label>
+                <select id="tchGradeTitle" required>
+                  <option value="UH 1">UH 1 (Ulangan Harian 1)</option>
+                  <option value="UH 2">UH 2 (Ulangan Harian 2)</option>
+                  <option value="UTS">UTS (Tengah Semester)</option>
+                  <option value="UAS / Semester">UAS / Semester</option>
+                </select>
               </div>
               <div class="field">
                 <label for="tchGradeScore">Nilai (0 - 100) *</label>
