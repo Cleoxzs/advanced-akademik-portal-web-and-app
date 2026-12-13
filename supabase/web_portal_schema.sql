@@ -859,8 +859,18 @@ BEGIN
   VALUES (v_stu_id, '1234567890', 'siswa.demo@sekolahin.remington', v_hash)
   ON CONFLICT (student_id) DO UPDATE SET password_hash = v_hash;
 
-  -- 3. Akun Demo Staff (Email: admin@sman1nusantara.sch.id | Password: demo123)
+  -- 3. Akun Demo Staff Web (Email: admin@sman1nusantara.sch.id | Password: demo123)
   INSERT INTO public.staff_web_accounts (email, full_name, password_hash, role_label, is_active)
   VALUES ('admin@sman1nusantara.sch.id', 'Admin Utama Sekolah', v_hash, 'Administrator', true)
   ON CONFLICT (email) DO UPDATE SET password_hash = v_hash, is_active = true;
+
+  -- 4. Akun Demo Admin Dashboard (/admin/index.html) -> Username: admin | PIN: 123456
+  INSERT INTO public.admins (username, pin_hash, full_name)
+  VALUES ('admin', crypt('123456', gen_salt('bf')), 'Admin Demo Sekolah')
+  ON CONFLICT (username) DO UPDATE SET pin_hash = crypt('123456', gen_salt('bf'));
+
+  -- 5. Akun Demo Layar QR Kiosk -> Username: kiosk1 | PIN: 123456
+  INSERT INTO public.kiosk_screens (username, pin_hash, label, is_active)
+  VALUES ('kiosk1', crypt('123456', gen_salt('bf')), 'Gerbang Utama (Demo)', true)
+  ON CONFLICT (username) DO UPDATE SET pin_hash = crypt('123456', gen_salt('bf')), is_active = true;
 END $$;
