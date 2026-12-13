@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scanner Absensi Langsung • Sekolahin.Remington</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    .kiosk-standalone-body {
+      min-height: 100vh;
+      background: #0F172A;
+      color: #F8FAFC;
+      display: flex;
+      flex-direction: column;
+    }
+    .kiosk-head {
+      background: #1E3A8A;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .kiosk-head-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .kiosk-head-brand strong {
+      font-family: var(--font-display);
+      font-size: 16px;
+      color: #FFFFFF;
+      display: block;
+    }
+    .kiosk-head-brand small {
+      color: #BFDBFE;
+      font-size: 12px;
+    }
+    .kiosk-main {
+      flex: 1;
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 28px 20px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .kiosk-card {
+      background: #1E293B;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 24px;
+    }
+    .kiosk-card h1, .kiosk-card h2 {
+      color: #FFFFFF;
+    }
+    .kiosk-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: rgba(16, 185, 129, 0.16);
+      color: #34D399;
+      margin-bottom: 14px;
+    }
+    .kiosk-input-row {
+      display: flex;
+      gap: 10px;
+      margin: 16px 0;
+    }
+    .kiosk-input {
+      flex: 1;
+      padding: 14px 16px;
+      font-size: 16px;
+      border-radius: 10px;
+      border: 2px solid #3B82F6;
+      background: #0F172A;
+      color: #FFFFFF;
+      font-family: inherit;
+    }
+    .kiosk-result {
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      background: #0F172A;
+      min-height: 110px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .kiosk-result.is-ok {
+      border-color: #10B981;
+      background: rgba(16, 185, 129, 0.12);
+    }
+    .kiosk-result.is-err {
+      border-color: #EF4444;
+      background: rgba(239, 68, 68, 0.12);
+    }
+    .kiosk-history {
+      list-style: none;
+      padding: 0;
+      margin: 14px 0 0;
+      display: grid;
+      gap: 8px;
+      max-height: 420px;
+      overflow-y: auto;
+    }
+    .kiosk-history li {
+      background: #0F172A;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13.5px;
+    }
+    #cameraReader {
+      margin-top: 14px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0F172A;
+    }
+    @media (max-width: 860px) {
+      .kiosk-main { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="kiosk-standalone-body">
+  <header class="kiosk-head">
+    <div class="kiosk-head-brand">
+      <img src="banner/logo-sekolah.jpg" alt="Logo" class="brand-logo-img" />
+      <div>
+        <strong>Sekolahin.Remington • Scanner Absensi</strong>
+        <small>Mode Standby Multi-User (Tanpa Login &bull; Langsung Scan)</small>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" id="toggleCamBtn" class="btn btn-gold btn-sm">Aktifkan Kamera QR</button>
+      <button type="button" id="serialBtn" class="btn btn-ghost-light btn-sm">Hubungkan USB-COM</button>
+      <a href="index.html" class="btn btn-ghost-light btn-sm">Beranda</a>
+    </div>
+  </header>
+
+  <main class="kiosk-main">
+    <section class="kiosk-card">
+      <span class="kiosk-pill" id="scannerStatusPill">Siap Scan • USB-HID Auto-Focus Aktif</span>
+      <h1 style="font-size:22px; margin-bottom:6px;">Arahkan QR HP atau Kartu NISN / NIP</h1>
+      <p style="color:#94A3B8; font-size:14px;">
+        Mendukung banyak siswa &amp; guru bergantian tanpa ganti tab atau login. Scanner USB otomatis terdeteksi di kolom di bawah.
+      </p>
+
+      <form id="scanForm" class="kiosk-input-row" autocomplete="off">
+        <input
+          type="text"
+          id="scanInput"
+          class="kiosk-input"
+          autofocus
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Siap menerima scan QR / barcode..."
+        />
+        <button type="submit" class="btn btn-primary">Proses</button>
+      </form>
+
+      <div id="scanResult" class="kiosk-result">
+        <strong style="font-size:17px;">Menunggu Scan...</strong>
+        <span style="color:#94A3B8; font-size:13.5px; margin-top:4px;">Dekatkan QR dinamis HP atau kartu pelajar/guru ke alat scanner.</span>
+      </div>
+
+      <div id="cameraReader" class="hidden"></div>
+    </section>
+
+    <aside class="kiosk-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <h2 style="font-size:17px;">Riwayat Scan Sesi Ini</h2>
+        <span id="scanCounter" class="status-pill ok">0 Hadir</span>
+      </div>
+      <ul id="scanHistory" class="kiosk-history">
+        <li style="color:#94A3B8; justify-content:center;">Belum ada scan pada sesi ini.</li>
+      </ul>
+    </aside>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/scanner.js"></script>
+</body>
+</html>
