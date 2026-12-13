@@ -722,13 +722,9 @@
               sub: null,
             },
           ],
-          grades: [{ subject: 'PPKN', title: 'Ulangan Harian 1', semester: 'Ganjil 2026/2027', score: 92 }],
-          attendance: [
-            { id: 'att-1', status: 'hadir', notes: null, scanned_at: new Date(Date.now() - 86400000).toISOString() },
-            { id: 'att-2', status: 'izin', notes: 'Izin acara keluarga', scanned_at: new Date(Date.now() - 3 * 86400000).toISOString() },
-            { id: 'att-3', status: 'hadir', notes: null, scanned_at: new Date(Date.now() - 9 * 86400000).toISOString() },
-          ],
-          examAgendas: [{ title: 'UTS PPKN', note_date: '2026-12-20', note_time: '08:00' }],
+          grades: [],
+          attendance: [],
+          examAgendas: [{ title: 'UTS PPKN', note_date: new Date().toISOString().slice(0, 10), note_time: '08:00' }],
         };
       } else if (state.session.role === 'teacher') {
         state.teacherData = {
@@ -877,14 +873,16 @@
     const monthLabel = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(now);
     const firstDay = (new Date(year, month, 1).getDay() + 6) % 7; // Mon = 0
     const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const eventDays = new Set(
-      (examAgendas || [])
-        .map((e) => {
-          const d = new Date(e.note_date);
-          return d.getFullYear() === year && d.getMonth() === month ? d.getDate() : null;
-        })
-        .filter(Boolean)
-    );
+    const eventMap = new Map();
+    (examAgendas || []).forEach((e) => {
+      const d = new Date(e.note_date);
+      if (d.getFullYear() === year && d.getMonth() === month) {
+        const dayNum = d.getDate();
+        const prev = eventMap.get(dayNum) || [];
+        prev.push(e.title);
+        eventMap.set(dayNum, prev);
+      }
+    });
 
     const heads = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
       .map((h) => `<div class="srms-cal-head">${h}</div>`)
@@ -893,13 +891,18 @@
     for (let i = 0; i < firstDay; i++) cells += '<div></div>';
     for (let day = 1; day <= daysInMonth; day++) {
       const isToday = day === now.getDate();
-      const isEvent = eventDays.has(day);
-      const cls = isToday ? 'is-today' : isEvent ? 'is-event' : '';
-      cells += `<div class="srms-cal-day ${cls}">${day}</div>`;
+      const events = eventMap.get(day);
+      const cls = isToday ? 'is-today' : events ? 'is-event' : '';
+      const tip = events ? `title="${esc(events.join(', '))}"` : '';
+      cells += `<div class="srms-cal-day ${cls}" ${tip}>${day}</div>`;
     }
     return `
       <div style="font-weight:700; font-size:13.5px; margin-bottom:10px; text-transform:capitalize;">${esc(monthLabel)}</div>
       <div class="srms-cal-grid">${heads}${cells}</div>
+      <div class="muted" style="font-size:11.5px; margin-top:10px; display:flex; gap:12px; flex-wrap:wrap;">
+        <span><i class="srms-dot" style="background:#2563EB"></i>Hari Ini</span>
+        <span><i class="srms-dot" style="background:#F59E0B"></i>Ditandai Guru (${eventMap.size})</span>
+      </div>
     `;
   }
 
@@ -961,6 +964,7 @@
         .on('postgres_changes', { event: '*', schema: 'public', table: 'assignment_submissions' }, () => refreshPortalRealtime())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance_records' }, () => refreshPortalRealtime())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'announcements' }, () => refreshPortalRealtime())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'teacher_notes' }, () => refreshPortalRealtime())
         .subscribe();
     } catch (_) {}
   }
@@ -1067,7 +1071,8 @@
     const totalTasks = (d.assignments || []).length;
     const attLogs = d.attendance || [];
     const hadirCount = attLogs.filter((r) => r.status === 'hadir' || r.status === 'terlambat').length;
-    const hadirPct = attLogs.length ? Math.round((hadirCount / attLogs.length) * 100) : 0;
+    const hadirDisplay = attLogs.length ? `${Math.round((hadirCount / attLogs.length) * 100)}%` : '-';
+    const hadirSub = attLogs.length ? `Kehadiran (${hadirCount}/${attLogs.length})` : 'Kehadiran (-)';
 
     let bodyHtml = '';
     if (state.activeWsTab === 'overview') {
@@ -1099,7 +1104,7 @@
           </div>
           <div class="srms-kpi-card">
             <div class="srms-kpi-icon kpi-rose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/></svg></div>
-            <div><strong>${hadirPct}%</strong><span>Kehadiran (${hadirCount}/${attLogs.length})</span></div>
+            <div><strong>${esc(hadirDisplay)}</strong><span>${esc(hadirSub)}</span></div>
           </div>
         </div>
 
@@ -1507,6 +1512,29 @@
             }
           </div>
           <div class="ws-panel">
+            <h3>Tandai Kalender Akademik Murid</h3>
+            <form id="teacherMarkCalForm" class="stack-form" style="margin-bottom:18px;">
+              <div class="field">
+                <label for="tchCalClass">Kelas Murid *</label>
+                <select id="tchCalClass" required>
+                  ${d.classes.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}
+                </select>
+              </div>
+              <div class="field">
+                <label for="tchCalDate">Tanggal *</label>
+                <input type="date" id="tchCalDate" required />
+              </div>
+              <div class="field">
+                <label for="tchCalTitle">Judul Agenda / Ujian *</label>
+                <input type="text" id="tchCalTitle" required placeholder="Contoh: UTS / Ulangan Harian 1" />
+              </div>
+              <div class="field">
+                <label for="tchCalContent">Catatan (Opsional)</label>
+                <input type="text" id="tchCalContent" placeholder="Materi bab 1-3..." />
+              </div>
+              <button type="submit" class="btn btn-primary">Tandai di Kalender Murid</button>
+            </form>
+
             <h3>Kirim Pengumuman ke Kelas</h3>
             <form id="teacherAnnForm" class="stack-form">
               <div class="field">
@@ -1913,6 +1941,31 @@
         title,
         score,
         is_released: true,
+      });
+      await loadWorkspaceData();
+      renderWorkspace();
+    });
+
+    $('teacherMarkCalForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const class_id = $('tchCalClass').value;
+      const note_date = $('tchCalDate').value;
+      const title = $('tchCalTitle').value.trim();
+      const content = $('tchCalContent').value.trim();
+      if (!class_id || !note_date || !title) return;
+      if (state.session?.isOfflineDemo) {
+        state.teacherData.notes.push({ id: `note-${Date.now()}`, note_date, title, content, is_exam_agenda: true });
+        e.target.reset();
+        renderWorkspace();
+        return;
+      }
+      await sb.from('teacher_notes').insert({
+        teacher_id: state.session.user.id,
+        class_id,
+        note_date,
+        title,
+        content: content || null,
+        is_exam_agenda: true,
       });
       await loadWorkspaceData();
       renderWorkspace();
