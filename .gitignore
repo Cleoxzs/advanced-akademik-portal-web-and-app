@@ -1,0 +1,12 @@
+﻿venv/
+.venv/
+__pycache__/
+node_modules/
+build/
+.dart_tool/
+.gradle/
+Pods/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db

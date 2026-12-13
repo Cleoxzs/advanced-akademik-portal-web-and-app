@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sekolahin.Remington • Portal Informasi &amp; Pendaftaran Sekolah</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <!-- MAIN NAVBAR -->
+  <header class="site-header" id="top">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <img src="banner/logo-sekolah.jpg" alt="Logo Sekolahin.Remington" class="brand-logo-img" />
+        <span class="brand-text">
+          <strong id="schoolNameNav">Sekolahin.Remington</strong>
+          <small>Portal Informasi &amp; Akademik Sekolah</small>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Navigasi Utama">
+        <a href="#beranda" class="nav-link">Beranda</a>
+        <a href="#tentang" class="nav-link">Tentang</a>
+        <a href="#fasilitas" class="nav-link">Fasilitas</a>
+        <a href="#pengumuman" class="nav-link">Pengumuman</a>
+        <a href="portal.html" target="_blank" rel="noopener" id="navAcademicTab" class="nav-link nav-link-academic hidden">Portal Akademik</a>
+      </nav>
+
+      <div class="nav-actions" id="navAuthActions">
+        <button type="button" class="btn btn-outline btn-sm" data-open-auth="student" data-auth-mode="signin">Masuk</button>
+        <a href="https://wa.me/6281234567890" target="_blank" rel="noopener" class="btn btn-primary btn-sm wa-register-link">Daftar Sekarang</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO SECTION -->
+    <section id="beranda" class="hero-section">
+      <img src="banner/Banner1.jpg" alt="Gedung Sekolah Sekolahin.Remington" class="hero-bg" />
+      <div class="hero-scrim" aria-hidden="true"></div>
+      <div class="container hero-content">
+        <p class="hero-eyebrow hero-anim hero-anim-1" id="heroSchoolLabel">SEKOLAHIN.REMINGTON</p>
+        <h1 class="hero-title hero-anim hero-anim-2">Belajar. Berkarya. Berprestasi.</h1>
+        <p class="hero-subtitle hero-anim hero-anim-3">
+          Membangun generasi unggul melalui pendidikan berkualitas, lingkungan belajar yang nyaman,
+          fasilitas lengkap, serta informasi sekolah yang transparan bagi siswa dan orang tua.
+        </p>
+      </div>
+    </section>
+
+    <!-- OVERLAPPING 3-COLUMN FEATURE STRIP (EDUKER STYLE) -->
+    <section class="feature-strip-wrap" aria-label="Layanan Utama Sekolah">
+      <div class="container">
+        <div class="feature-strip reveal-on-scroll">
+          <article class="feature-card feature-card-primary">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+              </svg>
+            </div>
+            <div>
+              <h2>Pendaftaran Siswa Baru</h2>
+              <p>Informasi penerimaan peserta didik baru, syarat pendaftaran, dan konsultasi langsung dengan panitia sekolah via WhatsApp.</p>
+              <a href="https://wa.me/6281234567890" target="_blank" rel="noopener" class="text-link wa-register-link">
+                Daftar via WhatsApp &rarr;
+              </a>
+            </div>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                <polyline points="9 22 9 12 15 12 15 22"/>
+              </svg>
+            </div>
+            <div>
+              <h2>Fasilitas Sekolah</h2>
+              <p>Ruang kelas nyaman, laboratorium sains &amp; komputer, perpustakaan, serta sarana olahraga untuk menunjang prestasi siswa.</p>
+              <a href="#fasilitas" class="text-link">Lihat Fasilitas &rarr;</a>
+            </div>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+              </svg>
+            </div>
+            <div>
+              <h2>Pengumuman Resmi</h2>
+              <p>Update kegiatan belajar, jadwal libur sekolah, dan informasi penting lainnya yang diterbitkan langsung oleh pihak sekolah.</p>
+              <a href="#pengumuman" class="text-link">Baca Pengumuman &rarr;</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- STATS STRIP (DI ATAS, ANIMASI ANGKA NAIK) -->
+    <section class="stats-section" aria-label="Ringkasan Sekolah">
+      <div class="container">
+        <div class="stats-grid reveal-on-scroll">
+          <div class="stat-box">
+            <strong class="stat-number count-up" data-target="1000" data-suffix="+">0+</strong>
+            <span class="stat-label">Siswa Aktif</span>
+          </div>
+          <div class="stat-box">
+            <strong class="stat-number count-up" data-target="5000" data-suffix="+">0+</strong>
+            <span class="stat-label">Alumni</span>
+          </div>
+          <div class="stat-box">
+            <strong class="stat-number">A</strong>
+            <span class="stat-label">Akreditasi</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT / KEUNGGULAN PORTAL -->
+    <section id="tentang" class="about-section">
+      <div class="container about-grid">
+        <div class="about-media reveal-on-scroll">
+          <img src="banner/gambar1.jpg" alt="Kegiatan akademik siswa Sekolahin.Remington" style="border-radius:14px; object-fit:cover; width:100%; max-height:420px;" />
+        </div>
+
+        <div class="about-body reveal-on-scroll">
+          <span class="section-eyebrow">Tentang Sekolah</span>
+          <h2 class="section-title">Lingkungan Belajar Modern untuk Meraih Prestasi Terbaik</h2>
+          <p class="section-lead">
+            <strong>SMA Negeri 1 Nusantara</strong> berkomitmen menghadirkan pembelajaran yang aktif,
+            berkarakter, dan didukung fasilitas sekolah yang memadai untuk mendukung potensi akademik maupun non-akademik siswa.
+          </p>
+
+          <ul class="check-list">
+            <li>
+              <svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span><strong>Tenaga Pengajar Berpengalaman:</strong> Didampingi guru-guru kompeten dan wali kelas yang membimbing perkembangan siswa.</span>
+            </li>
+            <li>
+              <svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span><strong>Fasilitas Pembelajaran Lengkap:</strong> Laboratorium, perpustakaan, ruang kelas nyaman, dan area olahraga terpadu.</span>
+            </li>
+            <li>
+              <svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span><strong>Informasi Sekolah Transparan:</strong> Pengumuman resmi dan jadwal kegiatan selalu diperbarui untuk siswa dan orang tua.</span>
+            </li>
+          </ul>
+
+          <div class="about-actions">
+            <a href="https://wa.me/6281234567890" target="_blank" rel="noopener" class="btn btn-primary wa-register-link">Daftar Sekarang via WhatsApp</a>
+            <a href="#fasilitas" class="btn btn-outline">Jelajahi Fasilitas</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FASILITAS SEKOLAH -->
+    <section id="fasilitas" class="facilities-section">
+      <div class="container">
+        <div class="section-header-row reveal-on-scroll">
+          <div>
+            <span class="section-eyebrow">Sarana &amp; Prasarana</span>
+            <h2 class="section-title">Fasilitas Sekolah</h2>
+            <p class="section-lead" style="margin-bottom:0;">Fasilitas penunjang kegiatan belajar, praktik, dan pengembangan minat bakat siswa.</p>
+          </div>
+        </div>
+
+        <div class="facilities-grid reveal-on-scroll">
+          <article class="facility-card">
+            <img src="banner/fasilitas-kelas.jpg" alt="Ruang Kelas &amp; Multimedia" class="facility-thumb" />
+            <div class="facility-body">
+              <h3>Ruang Kelas &amp; Multimedia</h3>
+              <p>Ruang belajar ber-AC dengan pencahayaan baik, proyektor interaktif, dan jaringan Wi-Fi sekolah.</p>
+            </div>
+          </article>
+          <article class="facility-card">
+            <img src="banner/fasilitas-lab.jpg" alt="Laboratorium Sains" class="facility-thumb" />
+            <div class="facility-body">
+              <h3>Laboratorium Sains</h3>
+              <p>Laboratorium IPA (Fisika, Kimia, Biologi) lengkap untuk kegiatan praktikum siswa.</p>
+            </div>
+          </article>
+          <article class="facility-card">
+            <img src="banner/fasilitas-computer.jpg" alt="Laboratorium Komputer" class="facility-thumb" />
+            <div class="facility-body">
+              <h3>Laboratorium Komputer</h3>
+              <p>Lab komputer modern untuk praktik teknologi informasi, pemrograman, dan ujian berbasis komputer.</p>
+            </div>
+          </article>
+          <article class="facility-card">
+            <img src="banner/fasilitas-basket.jpg" alt="Lapangan Olahraga &amp; Basket" class="facility-thumb" />
+            <div class="facility-body">
+              <h3>Lapangan Olahraga</h3>
+              <p>Area lapangan upacara, basket, dan futsal untuk kegiatan olahraga serta ekstrakurikuler.</p>
+            </div>
+          </article>
+          <article class="facility-card">
+            <img src="banner/fasilitas-aula.jpg" alt="Aula Serbaguna Sekolah" class="facility-thumb" />
+            <div class="facility-body">
+              <h3>Aula Serbaguna</h3>
+              <p>Aula luas untuk seminar, pentas seni, wisuda, dan kegiatan besar sekolah.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- PENGUMUMAN & BERITA SEKOLAH -->
+    <section id="pengumuman" class="news-section">
+      <div class="container">
+        <div class="section-header-row">
+          <div>
+            <span class="section-eyebrow">Papan Informasi</span>
+            <h2 class="section-title">Pengumuman &amp; Berita Sekolah</h2>
+          </div>
+          <div class="news-controls">
+            <input type="search" id="announcementSearch" class="search-input" placeholder="Cari pengumuman..." aria-label="Cari pengumuman sekolah" />
+            <button type="button" id="refreshAnnouncementsBtn" class="btn btn-outline btn-sm">Muat Ulang</button>
+          </div>
+        </div>
+
+        <div id="announcementsGrid" class="news-grid">
+          <!-- Diisi dinamis oleh js/app.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- NEWSLETTER / INFO PENDAFTARAN BAND -->
+    <section class="newsletter-band">
+      <img src="assets/mockups/newsletter-bg.svg" alt="" class="newsletter-bg" aria-hidden="true" />
+      <div class="container newsletter-inner reveal-on-scroll">
+        <h2>Siap Bergabung Bersama Kami?</h2>
+        <p>Daftarkan putra-putri Anda sekarang atau hubungi tim penerimaan siswa baru kami langsung melalui WhatsApp untuk informasi syarat dan jadwal pendaftaran.</p>
+        <div class="newsletter-actions">
+          <a href="https://wa.me/6281234567890" target="_blank" rel="noopener" class="btn btn-gold btn-lg wa-register-link">Daftar Sekarang via WhatsApp</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER (UNIVERSITYBRIDGE ROYAL BLUE STYLE) -->
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <div class="brand brand-light">
+          <img src="banner/logo-sekolah.jpg" alt="Logo Sekolahin.Remington" class="brand-logo-img" />
+          <span class="brand-text">
+            <strong id="schoolNameFooter">Sekolahin.Remington</strong>
+            <small>Portal Akademik Terpadu</small>
+          </span>
+        </div>
+        <p class="footer-desc">
+          Sistem informasi akademik resmi yang menghubungkan sekolah, guru, staff tata usaha, dan siswa dalam satu ekosistem web &amp; mobile.
+        </p>
+      </div>
+
+      <div>
+        <h3>Informasi Publik</h3>
+        <ul class="footer-links">
+          <li><a href="#beranda">Beranda</a></li>
+          <li><a href="#fasilitas">Fasilitas Sekolah</a></li>
+          <li><a href="#pengumuman">Pengumuman Sekolah</a></li>
+          <li><a href="https://wa.me/6281234567890" target="_blank" rel="noopener" class="wa-register-link">Daftar Sekarang (WhatsApp)</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h3>Portal Akademik</h3>
+        <ul class="footer-links">
+          <li><button type="button" class="footer-link-btn" data-open-auth="student" data-auth-mode="signin">Masuk Siswa / Pengajar</button></li>
+          <li><button type="button" class="footer-link-btn" data-open-auth="staff" data-auth-mode="signin">Akses Staff Sekolah</button></li>
+        </ul>
+      </div>
+
+      <div>
+        <h3>Galeri Sekolah</h3>
+        <div class="footer-gallery">
+          <img src="banner/gambar1.jpg" alt="Galeri kegiatan sekolah 1" />
+          <img src="banner/gambar2.jpg" alt="Galeri kegiatan sekolah 2" />
+          <img src="banner/gambar 3.jpg" alt="Galeri kegiatan sekolah 3" />
+          <img src="banner/fasilitas-aula.jpg" alt="Galeri aula sekolah" />
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- AUTH MODAL: SIGN IN / AKTIVASI KODE 6 KARAKTER (SISWA, PENGAJAR, STAFF) -->
+  <div id="authModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="authModalTitle">Masuk ke Portal Akademik</h2>
+          <p id="authModalSubtitle">Pilih peran Anda untuk melanjutkan</p>
+        </div>
+        <button type="button" id="closeAuthModalBtn" class="icon-close" aria-label="Tutup jendela">&times;</button>
+      </div>
+
+      <!-- Role Switcher (3 Peran) -->
+      <div class="segmented-control segmented-3" role="tablist" aria-label="Pilih Peran">
+        <button type="button" class="seg-btn active" data-auth-role="student" role="tab" aria-selected="true">Siswa</button>
+        <button type="button" class="seg-btn" data-auth-role="teacher" role="tab" aria-selected="false">Pengajar</button>
+        <button type="button" class="seg-btn" data-auth-role="staff" role="tab" aria-selected="false">Staff</button>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="mode-tabs">
+        <button type="button" class="mode-tab active" data-auth-mode-btn="signin">Sign In</button>
+        <button type="button" class="mode-tab" data-auth-mode-btn="signup">Aktivasi Kode / Daftar</button>
+      </div>
+
+      <div id="authFeedback" class="form-alert hidden" role="alert"></div>
+
+      <!-- FORM: STUDENT SIGN IN -->
+      <form id="studentSigninForm" class="stack-form" novalidate>
+        <div class="field">
+          <label for="stuLoginIdent">NISN atau Email *</label>
+          <input type="text" id="stuLoginIdent" required placeholder="Masukkan NISN atau email" />
+        </div>
+        <div class="field">
+          <label for="stuLoginPass">Password *</label>
+          <input type="password" id="stuLoginPass" required placeholder="Masukkan password Anda" />
+        </div>
+        <small class="field-hint">Dilindungi pembatasan percobaan gagal (maks. 5x dalam 15 menit).</small>
+        <button type="submit" class="btn btn-primary btn-full">Masuk ke Portal Akademik</button>
+      </form>
+
+      <!-- FORM: STUDENT ACTIVATION (NISN + KODE AKTIVASI 6 KARAKTER) -->
+      <form id="studentSignupForm" class="stack-form hidden" novalidate>
+        <div class="info-banner">
+          Masukkan <strong>NISN</strong> dan <strong>Kode Aktivasi 6 karakter</strong> dari sekolah (misal: <code>X9K2M4</code>). Kode langsung hangus setelah dipakai.
+        </div>
+        <div class="field">
+          <label for="stuRegNisn">NISN *</label>
+          <input type="text" id="stuRegNisn" required placeholder="Nomor Induk Siswa Nasional" />
+        </div>
+        <div class="field">
+          <label for="stuRegToken">Kode Aktivasi (6 Karakter) *</label>
+          <div class="input-with-btn">
+            <input type="text" id="stuRegToken" maxlength="6" style="text-transform:uppercase; letter-spacing:2px; font-weight:700;" required placeholder="X9K2M4" />
+            <button type="button" id="verifyNisnBtn" class="btn btn-outline btn-sm">Cek Kode</button>
+          </div>
+        </div>
+
+        <div id="nisnConfirmBox" class="nisn-confirm-box hidden">
+          <span class="confirm-badge">NISN &amp; Kode Valid</span>
+          <p><strong id="confirmedStudentName">-</strong></p>
+          <p class="muted">Kelas: <span id="confirmedStudentClass">-</span> &bull; NISN: <span id="confirmedStudentNisn">-</span></p>
+        </div>
+
+        <div class="field">
+          <label for="stuRegEmail">Email (Opsional)</label>
+          <input type="email" id="stuRegEmail" placeholder="siswa@email.com" />
+        </div>
+        <div class="field">
+          <label for="stuRegPass">Buat Password Baru (min. 6 karakter) *</label>
+          <input type="password" id="stuRegPass" required placeholder="Minimal 6 karakter" />
+        </div>
+        <button type="submit" id="stuSignupSubmitBtn" class="btn btn-primary btn-full" disabled>Aktifkan Akun &amp; Hanguskan Kode</button>
+      </form>
+
+      <!-- FORM: TEACHER SIGN IN (NOMOR KARYAWAN + PASSWORD) -->
+      <form id="teacherSigninForm" class="stack-form hidden" novalidate>
+        <div class="field">
+          <label for="tchLoginIdent">Nomor Karyawan (NIP / NIY) *</label>
+          <input type="text" id="tchLoginIdent" required placeholder="Masukkan NIP / NIY Anda" />
+        </div>
+        <div class="field">
+          <label for="tchLoginPass">Password *</label>
+          <input type="password" id="tchLoginPass" required placeholder="Masukkan password Anda" />
+        </div>
+        <small class="field-hint">Dilindungi pembatasan percobaan gagal (maks. 5x dalam 15 menit).</small>
+        <button type="submit" class="btn btn-primary btn-full">Masuk ke Portal Pengajar</button>
+      </form>
+
+      <!-- FORM: TEACHER ACTIVATION (NIP/NIY + KODE AKTIVASI 6 KARAKTER) -->
+      <form id="teacherSignupForm" class="stack-form hidden" novalidate>
+        <div class="info-banner">
+          Masukkan <strong>Nomor Karyawan (NIP/NIY)</strong> dan <strong>Kode Aktivasi / PIN 6 karakter</strong> dari Admin TU sekolah.
+        </div>
+        <div class="field">
+          <label for="tchRegNip">Nomor Karyawan (NIP / NIY) *</label>
+          <input type="text" id="tchRegNip" required placeholder="Masukkan NIP / NIY" />
+        </div>
+        <div class="field">
+          <label for="tchRegToken">Kode Aktivasi (6 Karakter) *</label>
+          <div class="input-with-btn">
+            <input type="text" id="tchRegToken" maxlength="6" style="text-transform:uppercase; letter-spacing:2px; font-weight:700;" required placeholder="A7B3C9" />
+            <button type="button" id="verifyTeacherTokenBtn" class="btn btn-outline btn-sm">Cek Kode</button>
+          </div>
+        </div>
+
+        <div id="teacherConfirmBox" class="nisn-confirm-box hidden">
+          <span class="confirm-badge">Pengajar Terverifikasi</span>
+          <p><strong id="confirmedTeacherName">-</strong></p>
+          <p class="muted">Mapel: <span id="confirmedTeacherSubject">-</span> &bull; NIP: <span id="confirmedTeacherNip">-</span></p>
+        </div>
+
+        <div class="field">
+          <label for="tchRegEmail">Email (Opsional)</label>
+          <input type="email" id="tchRegEmail" placeholder="guru@sman1nusantara.sch.id" />
+        </div>
+        <div class="field">
+          <label for="tchRegPass">Buat Password Baru (min. 6 karakter) *</label>
+          <input type="password" id="tchRegPass" required placeholder="Minimal 6 karakter" />
+        </div>
+        <button type="submit" id="tchSignupSubmitBtn" class="btn btn-primary btn-full" disabled>Aktifkan Akun Pengajar</button>
+      </form>
+
+      <!-- FORM: STAFF SIGN IN (EMAIL ALLOWLIST) -->
+      <form id="staffSigninForm" class="stack-form hidden" novalidate>
+        <div class="info-banner">
+          Akses Server Staff hanya terbuka untuk email yang terdaftar di daftar izin sekolah.
+        </div>
+        <div class="field">
+          <label for="staffLoginEmail">Email Staff Terdaftar *</label>
+          <input type="email" id="staffLoginEmail" required placeholder="staff@sman1nusantara.sch.id" />
+        </div>
+        <div class="field">
+          <label for="staffLoginPass">Password *</label>
+          <input type="password" id="staffLoginPass" required placeholder="Masukkan password staff" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Masuk ke Server Staff</button>
+      </form>
+
+      <!-- FORM: STAFF SIGN UP (EMAIL ALLOWLIST) -->
+      <form id="staffSignupForm" class="stack-form hidden" novalidate>
+        <div class="info-banner">
+          Pendaftaran Staff otomatis ditolak jika email Anda belum didaftarkan oleh Admin Sekolah.
+        </div>
+        <div class="field">
+          <label for="staffRegEmail">Email Staff Resmi *</label>
+          <input type="email" id="staffRegEmail" required placeholder="nama@sman1nusantara.sch.id" />
+        </div>
+        <div class="field">
+          <label for="staffRegName">Nama Lengkap *</label>
+          <input type="text" id="staffRegName" required placeholder="Nama lengkap staff" />
+        </div>
+        <div class="field">
+          <label for="staffRegPass">Buat Password (min. 6 karakter) *</label>
+          <input type="password" id="staffRegPass" required placeholder="Minimal 6 karakter" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Daftar Akun Staff</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ANNOUNCEMENT DETAIL MODAL -->
+  <div id="newsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="newsModalTitle">
+    <div class="modal-card modal-card-lg">
+      <div class="modal-head">
+        <div>
+          <span class="confirm-badge" id="newsModalBadge">Pengumuman Sekolah</span>
+          <h2 id="newsModalTitle">Judul Pengumuman</h2>
+          <p id="newsModalMeta" class="muted"></p>
+        </div>
+        <button type="button" id="closeNewsModalBtn" class="icon-close" aria-label="Tutup pengumuman">&times;</button>
+      </div>
+      <div id="newsModalBody" class="news-modal-body"></div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
