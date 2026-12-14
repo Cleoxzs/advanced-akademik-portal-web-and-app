@@ -205,8 +205,37 @@
     });
     setInterval(focusInput, 1500);
 
+    let inputDebounce = null;
+    const isCompleteQr = (val) => {
+      const s = normalizePayload(val);
+      const parts = s.split('|');
+      return (parts[0] === 'v1' || parts[0] === 't1') && parts.length >= 5 && parts[4].length >= 64;
+    };
+
+    input.addEventListener('input', () => {
+      clearTimeout(inputDebounce);
+      const val = input.value;
+      if (isCompleteQr(val)) {
+        input.value = '';
+        enqueueScan(val);
+        focusInput();
+        return;
+      }
+      if (normalizePayload(val).length >= 5) {
+        inputDebounce = setTimeout(() => {
+          const v = input.value;
+          if (normalizePayload(v).length >= 5) {
+            input.value = '';
+            enqueueScan(v);
+            focusInput();
+          }
+        }, 220);
+      }
+    });
+
     $('scanForm').addEventListener('submit', (e) => {
       e.preventDefault();
+      clearTimeout(inputDebounce);
       const val = input.value;
       input.value = '';
       enqueueScan(val);
