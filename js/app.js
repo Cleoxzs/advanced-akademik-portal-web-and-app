@@ -214,9 +214,9 @@
       if (error) throw error;
       if (data?.school_name) {
         state.schoolName = data.school_name;
-        $('schoolNameNav').textContent = state.schoolName;
-        $('schoolNameFooter').textContent = state.schoolName;
-        $('heroSchoolLabel').textContent = state.schoolName.toUpperCase();
+        if ($('schoolNameNav')) $('schoolNameNav').textContent = state.schoolName;
+        if ($('schoolNameFooter')) $('schoolNameFooter').textContent = state.schoolName;
+        if ($('heroSchoolLabel')) $('heroSchoolLabel').textContent = state.schoolName.toUpperCase();
       }
       setConnectionStatus(true, 'Terhubung ke Server Sekolah');
     } catch (_) {
@@ -750,11 +750,19 @@
         };
       } else if (state.session.role === 'staff') {
         state.staffData = {
-          classes: [{ id: 'demo-class-xa', name: 'X-A' }],
+          ...state.staffData,
+          settings: { school_name: state.schoolName, attendance_open_time: '06:00', attendance_close_time: '16:00' },
+          holidays: [],
+          subjects: [{ id: 'sub-1', name: 'PPKN' }],
+          classes: [{ id: 'demo-class-xa', name: 'X-A', grade_level: '10' }],
+          students: [{ id: 'demo-stu-1', nisn: '1234567890', full_name: 'User-Demo-Siswa', jurusan: 'IPA', is_active: true, classes: { name: 'X-A' } }],
+          teachers: [{ id: 'demo-tch-1', nip: '123', full_name: 'User-Demo-STAFF', subject: 'PPKN', is_active: true }],
           allowedEmails: [{ email: 'admin@sman1nusantara.sch.id', full_name: 'Admin Utama Sekolah', role_label: 'Administrator', is_active: true }],
           inquiries: [],
           announcements: DEMO_PUBLIC_ANNOUNCEMENTS,
           recentTokens: [{ actor_type: 'student', identifier: '1234567890', token_code: 'X9K2M4' }],
+          parsedExcelRows: state.staffData.parsedExcelRows || [],
+          excelTarget: state.staffData.excelTarget || 'students',
         };
       }
       return;
@@ -1770,7 +1778,21 @@
 
   function renderStaffWorkspace(card) {
     const u = state.session.user;
-    const d = state.staffData;
+    const raw = state.staffData || {};
+    const d = {
+      settings: raw.settings || null,
+      holidays: raw.holidays || [],
+      subjects: raw.subjects || [],
+      classes: raw.classes || [],
+      students: raw.students || [],
+      teachers: raw.teachers || [],
+      allowedEmails: raw.allowedEmails || [],
+      inquiries: raw.inquiries || [],
+      announcements: raw.announcements || [],
+      recentTokens: raw.recentTokens || [],
+      parsedExcelRows: raw.parsedExcelRows || [],
+      excelTarget: raw.excelTarget || 'students',
+    };
     const tabs = [
       { id: 'overview', label: 'Ringkasan & Scanner Ubuntu' },
       { id: 'excel', label: 'Upload Data Excel' },
