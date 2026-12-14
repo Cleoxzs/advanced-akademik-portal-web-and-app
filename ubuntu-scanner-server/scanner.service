@@ -1,0 +1,16 @@
+[Unit]
+Description=Sekolahin.Remington Standby Attendance Scanner
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/sekolahin-portal/ubuntu-scanner-server
+ExecStart=/usr/bin/node /opt/sekolahin-portal/ubuntu-scanner-server/server.mjs
+Restart=always
+RestartSec=3
+Environment=PORT=8765
+
+[Install]
+WantedBy=multi-user.target

@@ -26,9 +26,13 @@ class _TeacherShellState extends State<TeacherShell> {
     ];
 
     return Scaffold(
-      body: IndexedStack(
-        index: _index,
-        children: pages,
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 240),
+        switchInCurve: Curves.easeOutCubic,
+        child: KeyedSubtree(
+          key: ValueKey(_index),
+          child: pages[_index],
+        ),
       ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(

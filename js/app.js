@@ -34,11 +34,18 @@
       notes: [],
     },
     staffData: {
+      settings: null,
+      holidays: [],
+      subjects: [],
       classes: [],
+      students: [],
+      teachers: [],
       allowedEmails: [],
       inquiries: [],
       announcements: [],
       recentTokens: [],
+      parsedExcelRows: [],
+      excelTarget: 'students',
     },
   };
 
@@ -808,15 +815,26 @@
         notes: noteRes.data || [],
       };
     } else if (state.session.role === 'staff') {
-      const [clsRes, allowRes, inqRes, annRes, tokRes] = await Promise.all([
-        sb.from('classes').select('id, name').order('name'),
+      const [setRes, holRes, subRes, clsRes, stuRes, tchRes, allowRes, inqRes, annRes, tokRes] = await Promise.all([
+        sb.from('school_settings').select('*').eq('id', 1).maybeSingle(),
+        sb.from('holidays').select('*').order('holiday_date', { ascending: false }),
+        sb.from('subjects').select('*').order('name'),
+        sb.from('classes').select('id, name, grade_level').order('name'),
+        sb.from('students').select('id, nisn, full_name, class_id, jenjang, tingkat, jurusan, is_active, classes(name)').order('full_name').limit(200),
+        sb.from('teachers').select('id, nip, full_name, subject, is_active').order('full_name').limit(200),
         sb.from('staff_allowed_emails').select('*').order('created_at', { ascending: false }),
         sb.from('web_inquiries').select('*').order('created_at', { ascending: false }).limit(30),
         sb.from('announcements').select('id, title, body, published_at, target_class_id, classes(name)').order('published_at', { ascending: false }).limit(25),
         sb.from('activation_tokens').select('*').eq('used', false).order('created_at', { ascending: false }).limit(30),
       ]);
       state.staffData = {
+        ...state.staffData,
+        settings: setRes.data || null,
+        holidays: holRes.data || [],
+        subjects: subRes.data || [],
         classes: clsRes.data || [],
+        students: stuRes.data || [],
+        teachers: tchRes.data || [],
         allowedEmails: allowRes.data || [],
         inquiries: inqRes.data || [],
         announcements: annRes.data || [],
@@ -1661,39 +1679,245 @@
   }
 
   // -------------------------------------------------------------------------
-  // 3. PORTAL STAFF SEKOLAH (ALLOWLIST EMAIL + GENERATOR TOKEN 6 KARAKTER)
+  // 3. PORTAL STAFF SEKOLAH (SEMUA FUNGSI ADMIN + UPLOAD EXCEL + UBUNTU SCANNER)
   // -------------------------------------------------------------------------
+  function parseStaffExcelSheet(ws, target) {
+    if (!window.XLSX) return [];
+    const matrix = window.XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+    if (matrix.length >= 4) {
+      const row1 = (matrix[0] || []).map((v) => String(v || '').trim());
+      const row2 = (matrix[1] || []).map((v) => String(v || '').trim());
+      const isMulti = row1.includes('Data Siswa') || row2.includes('SD') || row2.includes('Pegawai dan Pengajar');
+      if (isMulti) {
+        const cleanVal = (v) => {
+          const s = String(v ?? '').trim();
+          return !s || s === '#VALUE!' || s.toUpperCase() === 'N/A' ? '' : s;
+        };
+        const results = [];
+        if (target === 'students') {
+          const blocks = [
+            { jenjang: 'SD', col: 0 },
+            { jenjang: 'SMP', col: 8 },
+            { jenjang: 'SMA', col: 16 },
+          ];
+          for (let r = 3; r < matrix.length; r++) {
+            const row = matrix[r] || [];
+            for (const b of blocks) {
+              const nisn = cleanVal(row[b.col]);
+              const full_name = cleanVal(row[b.col + 1]);
+              if (!nisn || !full_name) continue;
+              const tingkat = cleanVal(row[b.col + 3]);
+              const class_name = cleanVal(row[b.col + 4]) || `${b.jenjang}-${tingkat || 'Umum'}`;
+              const jurusan = cleanVal(row[b.col + 5]);
+              results.push({
+                nisn,
+                full_name,
+                jenjang: b.jenjang,
+                tingkat,
+                class_name,
+                jurusan,
+                pin: '123456',
+              });
+            }
+          }
+        } else {
+          const col = 24;
+          for (let r = 3; r < matrix.length; r++) {
+            const row = matrix[r] || [];
+            const nip = cleanVal(row[col]);
+            const full_name = cleanVal(row[col + 1]);
+            if (!nip || !full_name) continue;
+            const subject = cleanVal(row[col + 3]) || 'Umum';
+            const waliFlag = cleanVal(row[col + 4]);
+            const kelas = cleanVal(row[col + 5]);
+            results.push({
+              nip,
+              full_name,
+              subject,
+              homeroom_class_name: waliFlag && kelas ? kelas : (kelas || null),
+              pin: '123456',
+            });
+          }
+        }
+        return results;
+      }
+    }
+
+    const flat = window.XLSX.utils.sheet_to_json(ws, { defval: '' });
+    if (target === 'students') {
+      return flat
+        .map((r) => ({
+          nisn: String(r.nisn || r.NISN || '').trim(),
+          full_name: String(r.full_name || r.nama || r.Nama || '').trim(),
+          class_name: String(r.class_name || r.kelas || r.Kelas || '').trim(),
+          jenjang: String(r.jenjang || r.Jenjang || '').trim(),
+          tingkat: String(r.tingkat || r.Tingkat || '').trim(),
+          jurusan: String(r.jurusan || r.Jurusan || '').trim(),
+          pin: String(r.pin || r.PIN || '123456').trim(),
+        }))
+        .filter((r) => r.nisn && r.full_name);
+    }
+    return flat
+      .map((r) => ({
+        nip: String(r.nip || r.NIP || r['Nomor Pegawai'] || '').trim(),
+        full_name: String(r.full_name || r.nama || r.Nama || '').trim(),
+        subject: String(r.subject || r.mapel || r['Mata Pelajaran'] || 'Umum').trim(),
+        homeroom_class_name: String(r.homeroom_class_name || r.wali_kelas || '').trim() || null,
+        pin: String(r.pin || r.PIN || '123456').trim(),
+      }))
+      .filter((r) => r.nip && r.full_name);
+  }
+
   function renderStaffWorkspace(card) {
     const u = state.session.user;
     const d = state.staffData;
     const tabs = [
-      { id: 'overview', label: 'Server Staff (web-staff)' },
+      { id: 'overview', label: 'Ringkasan & Scanner Ubuntu' },
+      { id: 'excel', label: 'Upload Data Excel' },
+      { id: 'data', label: 'Data Siswa, Guru & Kelas' },
+      { id: 'settings', label: 'Pengaturan & Hari Libur' },
       { id: 'tokens', label: 'Kode Aktivasi (6 Karakter)' },
       { id: 'announcements', label: 'Kelola Pengumuman' },
       { id: 'allowlist', label: 'Email Staff Diizinkan' },
-      { id: 'inquiries', label: 'Pesan Pengunjung' },
     ];
 
     let bodyHtml = '';
     if (state.activeWsTab === 'overview') {
       bodyHtml = `
+        <div class="srms-kpi-row">
+          <div class="srms-kpi-card"><div class="srms-kpi-icon kpi-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div><div><strong>${d.students.length}</strong><span>Data Siswa</span></div></div>
+          <div class="srms-kpi-card"><div class="srms-kpi-icon kpi-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/></svg></div><div><strong>${d.teachers.length}</strong><span>Data Guru</span></div></div>
+          <div class="srms-kpi-card"><div class="srms-kpi-icon kpi-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg></div><div><strong>${d.classes.length}</strong><span>Kelas</span></div></div>
+          <div class="srms-kpi-card"><div class="srms-kpi-icon kpi-rose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg></div><div><strong>${d.announcements.length}</strong><span>Pengumuman</span></div></div>
+        </div>
         <div class="ws-grid-2">
           <div class="ws-panel">
-            <h3>Gerbang Server Staff &amp; Kiosk QR</h3>
-            <p class="muted" style="margin-bottom:14px;">
-              Anda masuk sebagai email staff terverifikasi (<strong>${esc(u.email)}</strong>).
-              Buka server internal <strong>web-staff</strong> untuk mengelola data induk, Excel, Layar QR, &amp; Scanner HC-P10.
+            <h3>Server Scanner Standby (Ubuntu Linux)</h3>
+            <p class="muted" style="margin-bottom:12px;">
+              Scanner absensi berjalan standby 24 jam di server Ubuntu Linux Anda agar murid dan guru tinggal scan tanpa perlu membuka tab atau login lagi.
             </p>
-            <a href="${esc(cfg.STAFF_SERVER_URL)}" target="_blank" rel="noopener" class="btn btn-primary">
-              Buka Server Staff (${esc(cfg.STAFF_SERVER_URL)}) &rarr;
-            </a>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <a href="scanner.html" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Buka Scanner Lokal (scanner.html)</a>
+              <a href="${esc(cfg.UBUNTU_SCANNER_URL || 'scanner.html')}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Buka Scanner Server Ubuntu</a>
+            </div>
+            <p class="field-hint" style="margin-top:10px;">Ganti <code>UBUNTU_SCANNER_URL</code> di <code>js/config.js</code> dengan IP/domain server Ubuntu Anda.</p>
           </div>
           <div class="ws-panel">
-            <h3>Ringkasan Cepat</h3>
-            <p><strong>Kode aktivasi aktif (belum dipakai):</strong> ${d.recentTokens.length}</p>
-            <p><strong>Pengumuman aktif:</strong> ${d.announcements.length}</p>
-            <p><strong>Email staff terdaftar:</strong> ${d.allowedEmails.filter((e) => e.is_active).length}</p>
-            <p><strong>Pesan masuk pengunjung:</strong> ${d.inquiries.length}</p>
+            <h3>Status Pengaturan Sekolah</h3>
+            <p><strong>Nama Sekolah:</strong> ${esc(d.settings?.school_name || state.schoolName)}</p>
+            <p><strong>Jam Absensi:</strong> ${esc((d.settings?.attendance_open_time || '00:00').slice(0, 5))} - ${esc((d.settings?.attendance_close_time || '23:59').slice(0, 5))}</p>
+            <p><strong>Kode Aktivasi Belum Terpakai:</strong> ${d.recentTokens.length}</p>
+            <p><strong>Email Staff Aktif:</strong> ${d.allowedEmails.filter((e) => e.is_active).length}</p>
+          </div>
+        </div>
+      `;
+    } else if (state.activeWsTab === 'excel') {
+      const preview = d.parsedExcelRows || [];
+      bodyHtml = `
+        <div class="srms-card">
+          <div class="srms-card-head">
+            <h3>Upload Data Murid &amp; Pengajar (Format data murid.xlsx)</h3>
+          </div>
+          <p class="muted" style="margin-bottom:14px;">
+            Mendukung langsung format multi-kolom <strong>Format data murid.xlsx</strong> (SD, SMP, SMA, Pegawai &amp; Pengajar) maupun Excel datar standar.
+          </p>
+          <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:end; margin-bottom:16px;">
+            <div class="field" style="min-width:200px;">
+              <label for="staffExcelTarget">Target Import</label>
+              <select id="staffExcelTarget">
+                <option value="students" ${d.excelTarget === 'students' ? 'selected' : ''}>Data Siswa (SD / SMP / SMA)</option>
+                <option value="teachers" ${d.excelTarget === 'teachers' ? 'selected' : ''}>Data Pegawai &amp; Pengajar</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="staffExcelFile">Pilih File Excel (.xlsx / .xls)</label>
+              <input type="file" id="staffExcelFile" accept=".xlsx,.xls,.csv" />
+            </div>
+            <button type="button" id="staffImportExcelBtn" class="btn btn-primary" ${preview.length ? '' : 'disabled'}>Import ${preview.length} Baris ke Supabase</button>
+          </div>
+          <div id="staffExcelStatus" class="form-alert hidden"></div>
+          ${
+            preview.length === 0
+              ? '<p class="muted">Belum ada file Excel yang dimuat.</p>'
+              : `<table class="data-table">
+                  <thead><tr>${Object.keys(preview[0]).map((k) => `<th>${esc(k)}</th>`).join('')}</tr></thead>
+                  <tbody>${preview.slice(0, 30).map((r) => `<tr>${Object.values(r).map((v) => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody>
+                </table>`
+          }
+        </div>
+      `;
+    } else if (state.activeWsTab === 'data') {
+      bodyHtml = `
+        <div class="ws-grid-2">
+          <div class="ws-panel">
+            <h3>Tambah Kelas / Mata Pelajaran</h3>
+            <form id="staffAddClassForm" class="stack-form" style="margin-bottom:16px;">
+              <div class="input-with-btn">
+                <input type="text" id="newClassName" required placeholder="Nama Kelas (misal: X-A)" />
+                <input type="text" id="newClassGrade" required placeholder="Tingkat (10)" style="max-width:100px;" />
+                <button type="submit" class="btn btn-primary btn-sm">Tambah Kelas</button>
+              </div>
+            </form>
+            <form id="staffAddSubjectForm" class="stack-form" style="margin-bottom:16px;">
+              <div class="input-with-btn">
+                <input type="text" id="newSubjectName" required placeholder="Nama Mata Pelajaran Baru" />
+                <button type="submit" class="btn btn-outline btn-sm">Tambah Mapel</button>
+              </div>
+            </form>
+            <h3>Daftar Siswa (${d.students.length})</h3>
+            <table class="data-table">
+              <thead><tr><th>NISN</th><th>Nama</th><th>Kelas / Jurusan</th><th>Status</th></tr></thead>
+              <tbody>
+                ${d.students.slice(0, 25).map((s) => `<tr><td>${esc(s.nisn)}</td><td><strong>${esc(s.full_name)}</strong></td><td>${esc(s.classes?.name || '-')} ${s.jurusan ? `(${esc(s.jurusan)})` : ''}</td><td><span class="status-pill ${s.is_active ? 'ok' : 'warn'}">${s.is_active ? 'Aktif' : 'Nonaktif'}</span></td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div class="ws-panel">
+            <h3>Daftar Guru &amp; Pengajar (${d.teachers.length})</h3>
+            <table class="data-table">
+              <thead><tr><th>NIP/NIY</th><th>Nama</th><th>Mapel</th><th>Status</th></tr></thead>
+              <tbody>
+                ${d.teachers.slice(0, 25).map((t) => `<tr><td>${esc(t.nip)}</td><td><strong>${esc(t.full_name)}</strong></td><td>${esc(t.subject)}</td><td><span class="status-pill ${t.is_active ? 'ok' : 'warn'}">${t.is_active ? 'Aktif' : 'Nonaktif'}</span></td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else if (state.activeWsTab === 'settings') {
+      bodyHtml = `
+        <div class="ws-grid-2">
+          <div class="ws-panel">
+            <h3>Pengaturan Sekolah</h3>
+            <form id="staffSettingsForm" class="stack-form">
+              <div class="field">
+                <label for="setSchoolName">Nama Sekolah</label>
+                <input type="text" id="setSchoolName" value="${esc(d.settings?.school_name || state.schoolName)}" required />
+              </div>
+              <div class="field">
+                <label for="setOpenTime">Jam Buka Absensi</label>
+                <input type="time" id="setOpenTime" value="${esc((d.settings?.attendance_open_time || '06:00').slice(0, 5))}" required />
+              </div>
+              <div class="field">
+                <label for="setCloseTime">Jam Tutup Absensi</label>
+                <input type="time" id="setCloseTime" value="${esc((d.settings?.attendance_close_time || '16:00').slice(0, 5))}" required />
+              </div>
+              <button type="submit" class="btn btn-primary">Simpan Pengaturan</button>
+            </form>
+          </div>
+          <div class="ws-panel">
+            <h3>Hari Libur Sekolah</h3>
+            <form id="staffAddHolidayForm" class="stack-form" style="margin-bottom:14px;">
+              <div class="input-with-btn">
+                <input type="date" id="holDateInput" required />
+                <input type="text" id="holDescInput" required placeholder="Keterangan libur..." />
+                <button type="submit" class="btn btn-primary btn-sm">Tambah</button>
+              </div>
+            </form>
+            ${
+              d.holidays.length === 0
+                ? '<p class="muted">Belum ada hari libur.</p>'
+                : d.holidays.map((h) => `<div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border);"><span><strong>${esc(h.holiday_date)}</strong> — ${esc(h.description)}</span><button type="button" class="btn btn-outline btn-sm" data-del-hol="${esc(h.id)}">Hapus</button></div>`).join('')
+            }
           </div>
         </div>
       `;
@@ -2003,6 +2227,99 @@
           .from('attendance_records')
           .update({ status: newStatus, notes: reason })
           .eq('id', attId);
+        await loadWorkspaceData();
+        renderWorkspace();
+      });
+    });
+
+    // Staff Excel, Data Induk, Settings & Holidays
+    $('staffExcelTarget')?.addEventListener('change', (e) => {
+      state.staffData.excelTarget = e.target.value;
+      state.staffData.parsedExcelRows = [];
+      renderWorkspace();
+    });
+
+    $('staffExcelFile')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file || !window.XLSX) return;
+      const buf = await file.arrayBuffer();
+      const wb = window.XLSX.read(buf, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      state.staffData.parsedExcelRows = parseStaffExcelSheet(ws, state.staffData.excelTarget);
+      renderWorkspace();
+    });
+
+    $('staffImportExcelBtn')?.addEventListener('click', async () => {
+      const rows = state.staffData.parsedExcelRows || [];
+      const target = state.staffData.excelTarget;
+      const statusEl = $('staffExcelStatus');
+      if (!rows.length) return;
+      const btn = $('staffImportExcelBtn');
+      if (btn) btn.disabled = true;
+      try {
+        const rpcName = target === 'students' ? 'staff_bulk_upsert_students' : 'staff_bulk_upsert_teachers';
+        const { error } = await sb.rpc(rpcName, { p_rows: rows });
+        if (error) throw error;
+        if (target === 'students') {
+          for (const r of rows) {
+            if (r.jenjang || r.tingkat || r.jurusan) {
+              await sb.from('students').update({ jenjang: r.jenjang || null, tingkat: r.tingkat || null, jurusan: r.jurusan || null }).eq('nisn', r.nisn);
+            }
+          }
+        }
+        state.staffData.parsedExcelRows = [];
+        await loadWorkspaceData();
+        renderWorkspace();
+        const newSt = $('staffExcelStatus');
+        if (newSt) {
+          newSt.textContent = `Berhasil mengimport ${rows.length} data ke Supabase!`;
+          newSt.className = 'form-alert success';
+        }
+      } catch (err) {
+        if (statusEl) {
+          statusEl.textContent = `Gagal import: ${err.message || err}`;
+          statusEl.className = 'form-alert error';
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
+    $('staffAddClassForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await sb.from('classes').insert({ name: $('newClassName').value.trim(), grade_level: $('newClassGrade').value.trim() });
+      await loadWorkspaceData();
+      renderWorkspace();
+    });
+
+    $('staffAddSubjectForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await sb.from('subjects').insert({ name: $('newSubjectName').value.trim() });
+      await loadWorkspaceData();
+      renderWorkspace();
+    });
+
+    $('staffSettingsForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await sb.from('school_settings').update({
+        school_name: $('setSchoolName').value.trim(),
+        attendance_open_time: $('setOpenTime').value,
+        attendance_close_time: $('setCloseTime').value,
+      }).eq('id', 1);
+      await Promise.all([loadSchoolSettings(), loadWorkspaceData()]);
+      renderWorkspace();
+    });
+
+    $('staffAddHolidayForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await sb.from('holidays').insert({ holiday_date: $('holDateInput').value, description: $('holDescInput').value.trim() });
+      await loadWorkspaceData();
+      renderWorkspace();
+    });
+
+    document.querySelectorAll('[data-del-hol]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        await sb.from('holidays').delete().eq('id', btn.dataset.delHol);
         await loadWorkspaceData();
         renderWorkspace();
       });

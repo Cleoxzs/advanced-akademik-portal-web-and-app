@@ -831,8 +831,10 @@ DECLARE
   v_class_id UUID;
   v_stu_id UUID;
   v_tch_id UUID;
-  v_hash TEXT := crypt('demo123', gen_salt('bf'));
+  v_hash TEXT;
 BEGIN
+  PERFORM set_config('search_path', 'public, extensions', true);
+  v_hash := crypt('demo123', gen_salt('bf'));
   -- Pastikan kelas demo ada
   INSERT INTO public.classes (name, grade_level)
   VALUES ('X-A', '10')

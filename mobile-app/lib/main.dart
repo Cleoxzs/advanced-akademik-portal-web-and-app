@@ -97,7 +97,15 @@ class _PortalSekolahAppState extends State<PortalSekolahApp> {
           title: 'Sekolahin.Remington',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme,
-          home: home,
+          home: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 360),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            child: KeyedSubtree(
+              key: ValueKey(home.runtimeType),
+              child: home,
+            ),
+          ),
         );
       },
     );
@@ -134,60 +142,72 @@ class _StartupLoadingScreen extends StatelessWidget {
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 28),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 84,
-                    height: 84,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.2),
-                          blurRadius: 16,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Image.asset(
-                      'assets/images/logo_sekolah.jpg',
-                      fit: BoxFit.cover,
-                    ),
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0.0, end: 1.0),
+                duration: const Duration(milliseconds: 600),
+                curve: Curves.easeOutCubic,
+                builder: (context, val, child) => Opacity(
+                  opacity: val,
+                  child: Transform.scale(
+                    scale: 0.9 + (0.1 * val),
+                    child: child,
                   ),
-                  const SizedBox(height: 18),
-                  const Text(
-                    'Sekolahin.Remington',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 25,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.3,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 84,
+                      height: 84,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.2),
+                            blurRadius: 16,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Image.asset(
+                        'assets/images/logo_sekolah.jpg',
+                        fit: BoxFit.cover,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '$schoolName • Portal Siswa & Pengajar',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Color(0xFFDDE3FF),
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w500,
+                    const SizedBox(height: 18),
+                    const Text(
+                      'Sekolahin.Remington',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 25,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.3,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 28),
-                  const SizedBox(
-                    width: 26,
-                    height: 26,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.6,
-                      color: Colors.white,
+                    const SizedBox(height: 6),
+                    Text(
+                      '$schoolName • Portal Siswa & Pengajar',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFFDDE3FF),
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 28),
+                    const SizedBox(
+                      width: 26,
+                      height: 26,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.6,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

@@ -20,7 +20,7 @@ class RoleSelectionScreen extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           Image.asset(
-            'assets/images/school_bg.jpg',
+            'assets/images/banner1.jpg',
             fit: BoxFit.cover,
           ),
           Container(
@@ -70,52 +70,64 @@ class RoleSelectionScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(22, 26, 22, 34),
-                  decoration: const BoxDecoration(
-                    color: AppTheme.canvas,
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(32),
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0.0, end: 1.0),
+                  duration: const Duration(milliseconds: 450),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, val, child) => Opacity(
+                    opacity: val,
+                    child: Transform.translate(
+                      offset: Offset(0, 28 * (1 - val)),
+                      child: child,
                     ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text(
-                        'Pilih Masuk Sebagai',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: AppTheme.ink,
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(22, 26, 22, 34),
+                    decoration: const BoxDecoration(
+                      color: AppTheme.canvas,
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(32),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'Pilih Masuk Sebagai',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.ink,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Silakan pilih portal sesuai peran Anda di sekolah.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12.5, color: AppTheme.muted),
-                      ),
-                      const SizedBox(height: 18),
-                      _RoleCard(
-                        iconPath: 'icon-app/students.png',
-                        title: 'Siswa',
-                        subtitle: 'QR Absensi, Tugas, Nilai, Jadwal & Pengumuman',
-                        accentColor: AppTheme.royalBlue,
-                        onTap: () => onSelectRole(AppRole.siswa),
-                      ),
-                      const SizedBox(height: 14),
-                      _RoleCard(
-                        iconPath: 'icon-app/staff.png',
-                        title: 'Pengajar (Guru)',
-                        subtitle:
-                            'QR Kantor, Tugas, Penilaian Kelas, Koreksi Wali & Rekap',
-                        accentColor: AppTheme.emerald,
-                        onTap: () => onSelectRole(AppRole.pengajar),
-                      ),
-                    ],
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Silakan pilih portal sesuai peran Anda di sekolah.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 12.5, color: AppTheme.muted),
+                        ),
+                        const SizedBox(height: 18),
+                        _RoleCard(
+                          iconPath: 'icon-app/students.png',
+                          title: 'Siswa',
+                          subtitle: 'QR Absensi, Tugas, Nilai, Jadwal & Pengumuman',
+                          accentColor: AppTheme.royalBlue,
+                          onTap: () => onSelectRole(AppRole.siswa),
+                        ),
+                        const SizedBox(height: 14),
+                        _RoleCard(
+                          iconPath: 'icon-app/staff.png',
+                          title: 'Pengajar (Guru)',
+                          subtitle:
+                              'QR Kantor, Tugas, Penilaian Kelas, Koreksi Wali & Rekap',
+                          accentColor: AppTheme.emerald,
+                          onTap: () => onSelectRole(AppRole.pengajar),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
