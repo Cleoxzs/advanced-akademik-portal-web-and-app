@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../../models/student_models.dart';
 import '../../services/device_attendance_bridge.dart';
@@ -231,11 +232,49 @@ class _StudentQrPageState extends State<StudentQrPage> {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
+                    const SizedBox(height: 16),
+                    OutlinedButton.icon(
+                      onPressed: () => _openKioskScanner(context),
+                      icon: const Icon(Icons.qr_code_scanner),
+                      label: const Text('Scan QR Layar Kiosk'),
+                    ),
                   ],
                 ),
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openKioskScanner(BuildContext context) async {
+    bool handled = false;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (ctx) => Scaffold(
+          appBar: AppBar(title: const Text('Scan QR Layar Kiosk')),
+          body: MobileScanner(
+            onDetect: (capture) async {
+              if (handled) return;
+              final code = capture.barcodes.firstOrNull?.rawValue;
+              if (code == null || code.trim().isEmpty) return;
+              handled = true;
+              final res = await widget.service.scanKioskQr(code);
+              if (ctx.mounted) Navigator.pop(ctx);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      (res['message'] ?? (res['ok'] == true ? 'Absensi berhasil!' : 'Scan gagal.')).toString(),
+                    ),
+                    backgroundColor: res['ok'] == true ? AppTheme.emerald : AppTheme.crimson,
+                  ),
+                );
+              }
+            },
+          ),
         ),
       ),
     );

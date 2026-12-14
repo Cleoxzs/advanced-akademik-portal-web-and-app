@@ -158,7 +158,14 @@
       btn.textContent = 'Matikan Kamera QR';
     } catch (err) {
       readerEl.classList.add('hidden');
-      renderResult(false, 'Kamera Gagal Dibuka', err?.message || 'Pastikan izin kamera diberikan.');
+      const isHttpRemote = location.protocol === 'http:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1';
+      renderResult(
+        false,
+        'Kamera Gagal Dibuka',
+        isHttpRemote
+          ? 'Browser memblokir akses kamera pada HTTP (non-HTTPS). Gunakan scanner USB-HID di halaman ini, atau buka /scanner.html melalui HTTPS (Vercel).'
+          : (err?.message || 'Pastikan izin kamera diberikan.')
+      );
     }
   }
 
