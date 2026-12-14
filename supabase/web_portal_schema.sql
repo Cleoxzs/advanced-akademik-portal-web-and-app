@@ -876,3 +876,5 @@ BEGIN
   VALUES ('kiosk1', crypt('123456', gen_salt('bf')), 'Gerbang Utama (Demo)', true)
   ON CONFLICT (username) DO UPDATE SET pin_hash = crypt('123456', gen_salt('bf')), is_active = true;
 END $$;
+
+NOTIFY pgrst, 'reload schema';
