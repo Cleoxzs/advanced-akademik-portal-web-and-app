@@ -45,13 +45,37 @@
   }
 
   function normalizePayload(raw) {
-    let s = String(raw || '')
-      .replace(/[\r\n\t]+/g, '')
+    let cleaned = String(raw ?? '')
+      .replace(/[\x00-\x1F\x7F]/g, '')
+      .replace(/¦/g, '|')
       .trim();
-    if (s.includes('\\') && /^(v1|t1|k1|student|teacher)\\/i.test(s)) {
-      s = s.replace(/\\/g, '|');
+    if (!cleaned) return '';
+
+    const embedded = cleaned.match(/((?:v1|t1|k1|student|teacher)[|\\].+)$/i);
+    if (embedded) {
+      cleaned = embedded[1];
     }
-    return s;
+
+    const sep = cleaned.includes('|') ? '|' : (cleaned.includes('\\') ? '\\' : null);
+    if (sep) {
+      const parts = cleaned.split(sep);
+      const prefix = (parts[0] || '').trim().toLowerCase();
+      if (['v1', 't1', 'k1'].includes(prefix)) {
+        return parts.map((p) => p.trim().toLowerCase()).join('|');
+      }
+      if (['student', 'teacher'].includes(prefix)) {
+        return `${prefix}|${parts.slice(1).join('|').trim()}`;
+      }
+    }
+    return cleaned;
+  }
+
+  function isCompleteDynamicQrPayload(raw) {
+    const norm = normalizePayload(raw);
+    return (
+      /^(v1|t1)\|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\|[^|]+\|\d+\|[0-9a-f]{64}$/i.test(norm) ||
+      /^k1\|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\|\d+\|[0-9a-f]{64}$/i.test(norm)
+    );
   }
 
   function renderResult(ok, title, detail) {
@@ -212,30 +236,43 @@
     setInterval(focusInput, 1500);
 
     let inputDebounce = null;
-    const isCompleteQr = (val) => {
-      const s = normalizePayload(val);
-      const parts = s.split('|');
-      return (parts[0] === 'v1' || parts[0] === 't1') && parts.length >= 5 && parts[4].length >= 64;
-    };
-
     input.addEventListener('input', () => {
       clearTimeout(inputDebounce);
       const val = input.value;
-      if (isCompleteQr(val)) {
+      const norm = normalizePayload(val);
+      if (!norm) return;
+
+      if (isCompleteDynamicQrPayload(val)) {
         input.value = '';
         enqueueScan(val);
         focusInput();
         return;
       }
-      if (normalizePayload(val).length >= 5) {
+
+      // Jangan potong QR v1|/t1| yang masih setengah diketik alat scanner USB
+      const looksLikePartialQr = /^(v1|t1|k1)[|\\]/i.test(norm);
+      if (looksLikePartialQr) {
+        inputDebounce = setTimeout(() => {
+          const latest = input.value;
+          if (isCompleteDynamicQrPayload(latest)) {
+            input.value = '';
+            enqueueScan(latest);
+            focusInput();
+          }
+        }, 700);
+        return;
+      }
+
+      // Barcode 1D kartu fisik (NISN/NIP) tanpa Enter
+      if (norm.length >= 3) {
         inputDebounce = setTimeout(() => {
           const v = input.value;
-          if (normalizePayload(v).length >= 5) {
+          if (normalizePayload(v).length >= 3) {
             input.value = '';
             enqueueScan(v);
             focusInput();
           }
-        }, 220);
+        }, 450);
       }
     });
 
