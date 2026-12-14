@@ -5,7 +5,7 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=ubuntu
+User=michaeljulio
 WorkingDirectory=/opt/sekolahin-portal/ubuntu-scanner-server
 ExecStart=/usr/bin/node /opt/sekolahin-portal/ubuntu-scanner-server/server.mjs
 Restart=always
