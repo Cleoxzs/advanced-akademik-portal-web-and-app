@@ -45,9 +45,13 @@
   }
 
   function normalizePayload(raw) {
-    return String(raw || '')
+    let s = String(raw || '')
       .replace(/[\r\n\t]+/g, '')
       .trim();
+    if (s.includes('\\') && /^(v1|t1|k1|student|teacher)\\/i.test(s)) {
+      s = s.replace(/\\/g, '|');
+    }
+    return s;
   }
 
   function renderResult(ok, title, detail) {
@@ -146,11 +150,13 @@
       return;
     }
     readerEl.classList.remove('hidden');
-    html5Qr = new window.Html5Qrcode('cameraReader');
+    html5Qr = new window.Html5Qrcode('cameraReader', {
+      experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+    });
     try {
       await html5Qr.start(
         { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 240, height: 240 } },
+        { fps: 15, qrbox: { width: 280, height: 280 }, disableFlip: false },
         (decodedText) => enqueueScan(decodedText),
         () => {}
       );
