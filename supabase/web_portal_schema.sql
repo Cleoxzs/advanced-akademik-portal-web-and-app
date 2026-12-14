@@ -878,3 +878,17 @@ BEGIN
 END $$;
 
 NOTIFY pgrst, 'reload schema';
+
+-- Pastikan role anon & authenticated bisa memanggil RPC via PostgREST
+GRANT EXECUTE ON FUNCTION public.staff_generate_activation_token(TEXT, TEXT, TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.web_student_verify_token(TEXT, TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.web_student_activate(TEXT, TEXT, TEXT, TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.web_student_login(TEXT, TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.web_teacher_verify_token(TEXT, TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.web_teacher_activate(TEXT, TEXT, TEXT, TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.web_teacher_login(TEXT, TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.web_staff_signup(TEXT, TEXT, TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.web_staff_login(TEXT, TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.web_staff_manage_allowed_email(TEXT, TEXT, TEXT, TEXT, TEXT) TO anon, authenticated;
+
+NOTIFY pgrst, 'reload schema';
